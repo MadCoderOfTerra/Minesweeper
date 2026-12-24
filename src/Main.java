@@ -30,23 +30,6 @@ public class Main extends JFrame {
         setVisible(true);
     }
 
-    private void styleButton(JButton btn, Color bgColor) {
-        Dimension fixedSize = new Dimension(350, 80);
-        btn.setBackground(bgColor);
-        btn.setForeground(Color.WHITE);
-        btn.setFont(new Font("Monospaced", Font.BOLD, 30));
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btn.setMinimumSize(fixedSize);
-        btn.setPreferredSize(fixedSize);
-        btn.setMaximumSize(fixedSize);
-        btn.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Color.WHITE, 4), 
-            BorderFactory.createEmptyBorder(15, 40, 15, 40)
-        ));
-    }
-
     private JPanel createMenuPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBackground(Color.BLACK);
@@ -69,7 +52,6 @@ public class Main extends JFrame {
                 "<font color='#01EDFA'>E</font>" +
                 "<font color='#01EDDC'>R</font>" +
                 "</html>");
-
         gameTitle.setFont(new Font("Monospaced", Font.BOLD, 200));
         gameTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -80,8 +62,7 @@ public class Main extends JFrame {
 
         playBtn.addActionListener(e -> {
             cardLayout.show(mainContainer, "Game");
-            gameCanvas.resetGame(); 
-            gameCanvas.initControls(); 
+            gameCanvas.resetGame();
             gameCanvas.LaunchGame(); 
             gameCanvas.requestFocusInWindow(); 
         });
@@ -111,6 +92,15 @@ public class Main extends JFrame {
         panel.add(box);
         return panel;
     }
+
+
+
+
+
+
+
+
+
 
     private JPanel createLeaderboardPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
@@ -157,8 +147,25 @@ public class Main extends JFrame {
 
     public int getHighScore() { return prefs.getInt("HighScore", 0); }
 
+    private void styleButton(JButton btn, Color bgColor) {
+        Dimension fixedSize = new Dimension(350, 80);
+        btn.setBackground(bgColor);
+        btn.setForeground(Color.WHITE);
+        btn.setFont(new Font("Monospaced", Font.BOLD, 30));
+        btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setMinimumSize(fixedSize);
+        btn.setPreferredSize(fixedSize);
+        btn.setMaximumSize(fixedSize);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.WHITE, 4),
+                BorderFactory.createEmptyBorder(15, 40, 15, 40)
+        ));
+    }
+
     public static void main(String[] args) {
-        System.setProperty("sun.java2d.uiScale", "1.0"); // fixes the scale 125% problem
+        System.setProperty("sun.java2d.uiScale", "1.0"); // fixes the scale 125% problem ye
         SwingUtilities.invokeLater(() -> new Main());
     }
 }

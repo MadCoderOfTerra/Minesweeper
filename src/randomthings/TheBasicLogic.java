@@ -1,3 +1,5 @@
+package randomthings;
+
 import java.util.*;
 
 public class TheBasicLogic {

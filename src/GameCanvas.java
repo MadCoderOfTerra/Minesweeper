@@ -1,25 +1,23 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
+import java.awt.event.*;
 import java.util.prefs.Preferences;
 
-public class GameCanvas extends JPanel implements Runnable {
+public class GameCanvas extends JPanel {
     public int Width;
     public int Height;
-    public int gameSpeed = 1000;
     public int score = 0;
     public boolean running = true;
     public boolean paused = false;
     public boolean gameover = false;
 
     Grid_ Grid;
-    Thread gameThread;
 
     public GameCanvas() {
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
         Width = (int) screenSize.getWidth();
         Height = (int) screenSize.getHeight();
-        Grid = new Grid_(Width, Height);
+        Grid = new Grid_(Width, Height, 10, 10);
         setPreferredSize(new Dimension(Width,Height));
         setLayout(null); 
         setFocusable(true);
@@ -27,40 +25,8 @@ public class GameCanvas extends JPanel implements Runnable {
     }
 
     public void LaunchGame(){
-        gameThread = new Thread(this);
-        gameThread.start();
-    }
-
-    @Override
-    public void run() {
-        int c = 0;
-        int lastClearedAmount = 0;
-        while(running){
-            if(lastClearedAmount!=linesClearAmount){
-                lastClearedAmount = linesClearAmount;
-                c = 0;
-            }
-            if(linesClearAmount>0)c++;
-            if(c>2){
-                linesClearAmount = 0;
-                c = 0;
-            }
-
-            if (!paused && !gameover) {
-                update();
-            }
-            repaint();
-            try { Thread.sleep(gameSpeed); } catch (InterruptedException var2) { return; }
-            if (!paused && !gameover) {
-                gameSpeed = 1000 - 100*(score/2000);
-                if(gameSpeed<100) gameSpeed = 100;
-            }
-        }
-    }
-
-    private synchronized void update() {
-        if (!running) return;
-        Grid.reset();
+        requestFocusInWindow();
+        repaint();
     }
 
     private void gameOver() {
@@ -80,6 +46,23 @@ public class GameCanvas extends JPanel implements Runnable {
         im.put(KeyStroke.getKeyStroke("P"), "pause");
         im.put(KeyStroke.getKeyStroke("ESCAPE"), "pause");
         im.put(KeyStroke.getKeyStroke("Q"), "quit");
+
+        addMouseListener(new MouseAdapter(){
+            @Override
+            public void mousePressed(MouseEvent e){
+                if(paused || gameover){
+                    return;
+                }
+                if(SwingUtilities.isLeftMouseButton(e)){
+                    if(Grid.click(e.getX(),e.getY(),true)){
+                        gameOver();
+                    }
+                } else if(SwingUtilities.isRightMouseButton(e)){
+                    Grid.click(e.getX(),e.getY(),false);
+                }
+                repaint();
+            }
+        });
 
         am.put("pause", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
@@ -106,13 +89,8 @@ public class GameCanvas extends JPanel implements Runnable {
 
     }
 
-    private void refreshGrid(){
-        Grid.reset();
-        repaint();
-    }
-
     public void resetGame() {
-        Grid = new Grid_(Width, Height);
+        Grid = new Grid_(Width, Height, 10, 10);
         score = 0;
         running = true;
         gameover = false;
