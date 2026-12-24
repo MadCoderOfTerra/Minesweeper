@@ -8,7 +8,6 @@ public class GameCanvas extends JPanel implements Runnable {
     public int Height;
     public int gameSpeed = 1000;
     public int score = 0;
-    public int linesClearAmount = 0;
     public boolean running = true;
     public boolean paused = false;
     public boolean gameover = false;
@@ -61,7 +60,6 @@ public class GameCanvas extends JPanel implements Runnable {
 
     private synchronized void update() {
         if (!running) return;
-
         Grid.reset();
     }
 
@@ -78,12 +76,7 @@ public class GameCanvas extends JPanel implements Runnable {
     public void initControls() {
         InputMap im = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
-        im.put(KeyStroke.getKeyStroke("RIGHT"), "right");
-        im.put(KeyStroke.getKeyStroke("LEFT"), "left");
-        im.put(KeyStroke.getKeyStroke("UP"), "up");
-        im.put(KeyStroke.getKeyStroke("DOWN"), "down");
         im.put(KeyStroke.getKeyStroke("SPACE"), "space");
-        im.put(KeyStroke.getKeyStroke("C"), "hold");
         im.put(KeyStroke.getKeyStroke("P"), "pause");
         im.put(KeyStroke.getKeyStroke("ESCAPE"), "pause");
         im.put(KeyStroke.getKeyStroke("Q"), "quit");

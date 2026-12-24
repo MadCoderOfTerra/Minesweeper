@@ -10,7 +10,7 @@ public class Main extends JFrame {
     private JLabel highScoreLabel;
 
     public Main() {
-        setTitle("Tetris");
+        setTitle("Minesweeper");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setExtendedState(JFrame.MAXIMIZED_BOTH);
         setUndecorated(true);
@@ -57,15 +57,20 @@ public class Main extends JFrame {
         JButton quitBtn = new JButton("QUIT");
 
         JLabel gameTitle = new JLabel("<html>" +
-                "<font color='#FD3F59'>T</font>" +
+                "<font color='#FD3F59'>M</font>" +
+                "<font color='#FFC82E'>I</font>" +
+                "<font color='#FEFB34'>N</font>" +
+                "<font color='#53DA3F'>E</font>" +
+                "<font color='#01EDFA'>S</font>" +
+                "<font color='#DD0AB2'>W</font>" +
+                "<font color='#FD3F59'>E</font>" +
                 "<font color='#FFC82E'>E</font>" +
-                "<font color='#FEFB34'>T</font>" +
-                "<font color='#53DA3F'>R</font>" +
-                "<font color='#01EDFA'>I</font>" +
-                "<font color='#DD0AB2'>S</font>" +
+                "<font color='#FEFB34'>P</font>" +
+                "<font color='#01EDFA'>E</font>" +
+                "<font color='#01EDDC'>R</font>" +
                 "</html>");
 
-        gameTitle.setFont(new Font("Monospaced", Font.BOLD, 300));
+        gameTitle.setFont(new Font("Monospaced", Font.BOLD, 200));
         gameTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         styleButton(playBtn, new Color(0, 180, 0));
@@ -132,7 +137,7 @@ public class Main extends JFrame {
     private JPanel createCreditsPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBackground(Color.BLACK);
-        JLabel creditsLabel = new JLabel("<html><center><h1 style='font-size: 80px; color: #FF8000;'>CREDITS</h1><br><h2 style='font-size: 50px;'>Made by Group C<br><i><br>Bùi Gia Bảo<br>Trần Nguyễn Thành An<br>Phan Hoàng An<br>Võ Tuấn Kiệt<br>Trần Khánh Duy</i></h2></center></html>");
+        JLabel creditsLabel = new JLabel("<html><center><h1 style='font-size: 80px; color: #FF8000;'>CREDITS</h1><br><h2 style='font-size: 50px;'>Made by Group Chud Nation<br><i><br>Bùi Gia Bảo<br>Võ Tuấn Kiệt<br>Trần Khánh Duy<br>Trần Quốc Bảo</i></h2></center></html>");
         creditsLabel.setForeground(Color.WHITE);
         creditsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         JButton backBtn = new JButton("BACK TO MENU");

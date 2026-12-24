@@ -10,8 +10,6 @@ public class Grid_ {
     public int CellSize;
 
     public Color[] ColorToChoose = {Color.CYAN, Color.YELLOW, new Color(128, 0, 128), Color.GREEN, Color.RED, Color.BLUE, Color.ORANGE};
-    public boolean canHold = true;
-    private ArrayList<Integer> bag = new ArrayList<>();
 
     public Grid_(int GameCanvasWidth, int GameCanvasHeight) {
         Columns = grid[0].length;
@@ -27,19 +25,10 @@ public class Grid_ {
         y = GameCanvasHeight/2 - CellSize * (Rows/2);
     }
 
-
     public void reset(){
         for(int i=0;i<Rows;i++){
             for(int j=0;j<Columns;j++){
                 grid[i][j] = gridBackground[i][j];
-            }
-        }
-    }
-
-    public void moveToBackground() {
-        for(int i = 0; i < grid.length; i++){
-            for(int j = 0; j < grid[0].length; j++){
-                if(grid[i][j] != -1) gridBackground[i][j] = grid[i][j];
             }
         }
     }

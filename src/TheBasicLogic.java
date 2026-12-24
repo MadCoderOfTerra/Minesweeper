@@ -1,6 +1,6 @@
 import java.util.*;
 
-public class Boomboclat {
+public class TheBasicLogic {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         Random rand = new Random();
