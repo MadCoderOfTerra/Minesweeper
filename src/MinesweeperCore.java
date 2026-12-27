@@ -88,7 +88,7 @@ public class MinesweeperCore {
     public static final char CELL_MINE = 'X';
     public static final char CELL_TRIGGERED_MINE = '@';
     public static final char CELL_WRONG_FLAG = '/';
-    public static final int MAX_UNDOS_PER_GAME = 3;
+    public static final int MAX_UNDOS_PER_GAME = 10;
 
     public static final int[] ROW_OFFSETS = {-1, -1, -1, 0, 0, 1, 1, 1};
     public static final int[] COLUMN_OFFSETS = {-1, 0, 1, -1, 1, -1, 0, 1};

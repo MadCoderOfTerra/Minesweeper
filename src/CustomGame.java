@@ -51,7 +51,7 @@ public class CustomGame extends JFrame {
     private final MinesweeperCore core = new MinesweeperCore();
     private final AudioEngine audioEngine = new AudioEngine();
 
-    private final JLabel statusLabel = new JLabel("Mines left: 0 | Time: 0s");
+    private final JLabel statusLabel = new JLabel("Flags left: 0 | Time: 0s");
     private final JLabel hintLabel = new JLabel(" ");
     private final JButton undoButton = new JButton("Undo");
     private final JButton soundButton = new JButton("Sound: ON");
@@ -427,7 +427,7 @@ public class CustomGame extends JFrame {
     private void updateHud() {
         int remaining = core.getRemainingMinesDisplay();
         statusLabel.setForeground(core.isGameLost ? COLOR_ALARM : COLOR_SAFE);
-        statusLabel.setText("Mines left: " + remaining + " | Time: " + elapsedSeconds + "s");
+        statusLabel.setText("Flags left: " + remaining + " | Time: " + elapsedSeconds + "s");
 
         boolean canUndo = core.canUndo();
         undoButton.setText("Undo (" + core.remainingUndos + "/" + MinesweeperCore.MAX_UNDOS_PER_GAME + ")");
