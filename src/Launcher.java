@@ -95,7 +95,7 @@ public class Launcher extends JFrame {
 
         JLabel creditsLabel = new JLabel("<html><center>" +
                 "<h1 style='font-size: 36px; color: #FF8000; margin: 0;'>CREDITS</h1><br>" +
-                "<div style='font-size: 20px; color: white;'>Made by Group Chud Nation<br><i>" +
+                "<div style='font-size: 20px; color: white;'>Made by Nyans<br><i>" +
                 "Bùi Gia Bảo<br>" +
                 "Võ Tuấn Kiệt<br>" +
                 "Trần Khánh Duy<br>" +
