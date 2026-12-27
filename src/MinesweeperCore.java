@@ -574,4 +574,27 @@ public class MinesweeperCore {
         }
         return neighbors;
     }
+
+    public void startCustomGame(int size, int mineCount) {
+        rowCount = columnCount = size;
+        totalMines = mineCount;
+
+        mineAndNumberBoard = new int[rowCount][columnCount];
+        visibleBoard = new char[rowCount][columnCount];
+        for (int r = 0; r < rowCount; r++) {
+            Arrays.fill(mineAndNumberBoard[r], 0);
+            Arrays.fill(visibleBoard[r], CELL_HIDDEN);
+        }
+
+        remainingSafeCells = rowCount * columnCount - totalMines;
+        placedFlagCount = 0;
+        remainingUndos = MAX_UNDOS_PER_GAME;
+        isFirstClick = true;
+        isGameWon = false;
+        isGameLost = false;
+        isAwaitingMineDecision = false;
+        triggeredMineRow = -1;
+        triggeredMineColumn = -1;
+        undoHistory.clear();
+    }
 }
