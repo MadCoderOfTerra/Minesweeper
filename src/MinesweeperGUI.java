@@ -29,6 +29,9 @@ public class MinesweeperGUI extends JFrame {
             new Color(128, 128, 128)
     };
 
+    private static final String CARD_START_MENU = "StartMenu";
+    private static final String CARD_GAME_BOARD = "GameBoard";
+
     private enum SmileyExpression {
         HAPPY,
         SURPRISED,
@@ -45,12 +48,33 @@ public class MinesweeperGUI extends JFrame {
     private final SmileyButton smileyButton = new SmileyButton();
     private final BoardPanel boardPanel = new BoardPanel();
 
+    private final CardLayout screenLayout = new CardLayout();
+    private final JPanel screenContainer = new JPanel(screenLayout) {
+        @Override
+        public Dimension getPreferredSize() {
+            for (Component component : getComponents()) {
+                if (component.isVisible()) {
+                    return component.getPreferredSize();
+                }
+            }
+            return super.getPreferredSize();
+        }
+    };
+
+    private final Map<MinesweeperCore.Difficulty, JRadioButtonMenuItem> difficultyMenuItems =
+            new EnumMap<>(MinesweeperCore.Difficulty.class);
+    private final Map<MinesweeperCore.Difficulty, JRadioButton> startMenuDifficultyButtons =
+            new EnumMap<>(MinesweeperCore.Difficulty.class);
+
+    private final JButton backToMenuButton = new JButton("Menu");
     private final JButton undoButton = new JButton();
     private final JButton hintButton = new JButton("Hint");
     private final JButton soundToggleButton = new JButton();
     private final JLabel chordStatusLabel = new JLabel();
     private final JLabel hintStatusLabel = new JLabel(" ");
+    private final JLabel startMenuFooterLabel = new JLabel();
 
+    private JMenuItem backToMenuItem;
     private JCheckBoxMenuItem soundMenuCheckBox;
     private JMenuItem undoMenuItem;
     private JMenuItem hintMenuItem;
@@ -59,6 +83,8 @@ public class MinesweeperGUI extends JFrame {
     private int elapsedSeconds = 0;
     private boolean timerStarted = false;
     private boolean gameResultRecorded = false;
+    private boolean isOnStartMenu = true;
+    private MinesweeperCore.Difficulty selectedDifficulty = MinesweeperCore.Difficulty.EASY;
     private MinesweeperCore.HintResult activeHint = null;
     private int tilePixelSize = 32;
 
@@ -82,11 +108,17 @@ public class MinesweeperGUI extends JFrame {
             }
         });
 
-        setJMenuBar(createTopMenuBar());
-        setContentPane(createMainContentPanel());
+        screenContainer.setBackground(CLASSIC_GRAY);
+        screenContainer.add(createStartMenuPanel(), CARD_START_MENU);
+        screenContainer.add(createMainContentPanel(), CARD_GAME_BOARD);
 
-        startFreshGame(MinesweeperCore.Difficulty.EASY);
-        setLocationRelativeTo(null);
+        setJMenuBar(createTopMenuBar());
+        setContentPane(screenContainer);
+
+        gameCore.startNewGame(MinesweeperCore.Difficulty.EASY);
+        tilePixelSize = 32;
+        boardPanel.updatePreferredBoardSize();
+        showStartMenu();
     }
 
     private JMenuBar createTopMenuBar() {
@@ -95,8 +127,12 @@ public class MinesweeperGUI extends JFrame {
         JMenu gameMenu = new JMenu("Game");
         JMenuItem newGameItem = new JMenuItem("New Game");
         newGameItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0));
-        newGameItem.addActionListener(e -> startFreshGame(gameCore.currentDifficulty));
+        newGameItem.addActionListener(e -> startFreshGame(selectedDifficulty));
         gameMenu.add(newGameItem);
+
+        backToMenuItem = new JMenuItem("Back to Start Menu");
+        backToMenuItem.addActionListener(e -> showStartMenu());
+        gameMenu.add(backToMenuItem);
         gameMenu.addSeparator();
 
         ButtonGroup difficultyGroup = new ButtonGroup();
@@ -104,9 +140,14 @@ public class MinesweeperGUI extends JFrame {
             String label = difficulty.displayName + " (" + difficulty.rows + "x" + difficulty.columns
                     + ", " + difficulty.totalMines + " mines)";
             JRadioButtonMenuItem difficultyItem = new JRadioButtonMenuItem(label);
-            difficultyItem.setSelected(difficulty == MinesweeperCore.Difficulty.EASY);
-            difficultyItem.addActionListener(e -> startFreshGame(difficulty));
+            difficultyItem.setSelected(difficulty == selectedDifficulty);
+            difficultyItem.addActionListener(e -> {
+                selectedDifficulty = difficulty;
+                syncDifficultySelections(difficulty);
+                startFreshGame(difficulty);
+            });
             difficultyGroup.add(difficultyItem);
+            difficultyMenuItems.put(difficulty, difficultyItem);
             gameMenu.add(difficultyItem);
         }
 
@@ -192,16 +233,19 @@ public class MinesweeperGUI extends JFrame {
         hudPanel.add(smileyWrapper, BorderLayout.CENTER);
         hudPanel.add(elapsedSecondsCounter, BorderLayout.EAST);
 
-        JPanel controlsStrip = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 2));
+        JPanel controlsStrip = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 2));
         controlsStrip.setBackground(CLASSIC_GRAY);
-        styleClassicButton(undoButton, new Insets(3, 7, 3, 7));
-        styleClassicButton(hintButton, new Insets(3, 9, 3, 9));
-        styleClassicButton(soundToggleButton, new Insets(3, 7, 3, 7));
+        styleClassicButton(backToMenuButton, new Insets(3, 6, 3, 6));
+        styleClassicButton(undoButton, new Insets(3, 6, 3, 6));
+        styleClassicButton(hintButton, new Insets(3, 7, 3, 7));
+        styleClassicButton(soundToggleButton, new Insets(3, 6, 3, 6));
 
+        backToMenuButton.addActionListener(e -> showStartMenu());
         undoButton.addActionListener(e -> handleUndoAction());
         hintButton.addActionListener(e -> handleHintAction());
         soundToggleButton.addActionListener(e -> setSoundEnabled(!soundPlayer.isEnabled()));
 
+        controlsStrip.add(backToMenuButton);
         controlsStrip.add(undoButton);
         controlsStrip.add(hintButton);
         controlsStrip.add(soundToggleButton);
@@ -260,12 +304,174 @@ public class MinesweeperGUI extends JFrame {
         );
     }
 
+    private JPanel createStartMenuPanel() {
+        JPanel outerPanel = new JPanel(new BorderLayout(0, 10));
+        outerPanel.setBackground(CLASSIC_GRAY);
+        outerPanel.setBorder(BorderFactory.createCompoundBorder(
+                createRaisedBevelBorder(3),
+                BorderFactory.createEmptyBorder(12, 12, 12, 12)
+        ));
+
+        JPanel logoWrapper = new JPanel(new BorderLayout());
+        logoWrapper.setBackground(CLASSIC_GRAY);
+        logoWrapper.setBorder(createSunkenBevelBorder(2));
+        logoWrapper.add(new StartLogoPanel(), BorderLayout.CENTER);
+        outerPanel.add(logoWrapper, BorderLayout.NORTH);
+
+        JPanel centerPanel = new JPanel();
+        centerPanel.setLayout(new BoxLayout(centerPanel, BoxLayout.Y_AXIS));
+        centerPanel.setBackground(CLASSIC_GRAY);
+
+        JPanel difficultyPanel = new JPanel();
+        difficultyPanel.setLayout(new BoxLayout(difficultyPanel, BoxLayout.Y_AXIS));
+        difficultyPanel.setBackground(CLASSIC_GRAY);
+        difficultyPanel.setBorder(BorderFactory.createCompoundBorder(
+                createSunkenBevelBorder(2),
+                BorderFactory.createEmptyBorder(8, 18, 8, 18)
+        ));
+        difficultyPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        difficultyPanel.setMaximumSize(new Dimension(260, 130));
+
+        JLabel difficultyHeader = new JLabel("Select Difficulty");
+        difficultyHeader.setFont(new Font("Dialog", Font.BOLD, 12));
+        difficultyHeader.setForeground(new Color(0, 0, 128));
+        difficultyHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+        difficultyPanel.add(difficultyHeader);
+        difficultyPanel.add(Box.createVerticalStrut(6));
+
+        ButtonGroup startDifficultyGroup = new ButtonGroup();
+        for (MinesweeperCore.Difficulty difficulty : MinesweeperCore.Difficulty.values()) {
+            String text = difficulty.displayName + "  -  " + difficulty.rows + "x" + difficulty.columns
+                    + ", " + difficulty.totalMines + " mines";
+            JRadioButton radioButton = new JRadioButton(text);
+            radioButton.setBackground(CLASSIC_GRAY);
+            radioButton.setForeground(Color.BLACK);
+            radioButton.setFocusPainted(false);
+            radioButton.setFont(new Font("Dialog", Font.PLAIN, 12));
+            radioButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+            radioButton.setSelected(difficulty == selectedDifficulty);
+            radioButton.addActionListener(e -> {
+                selectedDifficulty = difficulty;
+                syncDifficultySelections(difficulty);
+            });
+            startDifficultyGroup.add(radioButton);
+            startMenuDifficultyButtons.put(difficulty, radioButton);
+            difficultyPanel.add(radioButton);
+            difficultyPanel.add(Box.createVerticalStrut(2));
+        }
+
+        centerPanel.add(difficultyPanel);
+        centerPanel.add(Box.createVerticalStrut(12));
+
+        JButton playButton = createStartMenuButton("PLAY GAME", 13, new Color(0, 0, 128));
+        playButton.addActionListener(e -> {
+            soundPlayer.play("click");
+            startFreshGame(selectedDifficulty);
+        });
+
+        JButton statisticsButton = createStartMenuButton("STATISTICS", 12, Color.BLACK);
+        statisticsButton.addActionListener(e -> showStatisticsDialog());
+
+        JButton creditsButton = createStartMenuButton("CREDITS", 12, Color.BLACK);
+        creditsButton.addActionListener(e -> showCreditsDialog());
+
+        JButton exitButton = createStartMenuButton("EXIT", 12, new Color(130, 0, 0));
+        exitButton.addActionListener(e -> {
+            gameTimer.stop();
+            soundPlayer.closeAll();
+            dispose();
+            System.exit(0);
+        });
+
+        centerPanel.add(playButton);
+        centerPanel.add(Box.createVerticalStrut(6));
+        centerPanel.add(statisticsButton);
+        centerPanel.add(Box.createVerticalStrut(6));
+        centerPanel.add(creditsButton);
+        centerPanel.add(Box.createVerticalStrut(6));
+        centerPanel.add(exitButton);
+
+        outerPanel.add(centerPanel, BorderLayout.CENTER);
+
+        JPanel footerPanel = new JPanel(new BorderLayout());
+        footerPanel.setBackground(CLASSIC_GRAY);
+        footerPanel.setBorder(BorderFactory.createCompoundBorder(
+                createSunkenBevelBorder(1),
+                BorderFactory.createEmptyBorder(3, 6, 3, 6)
+        ));
+        startMenuFooterLabel.setFont(new Font("Dialog", Font.PLAIN, 11));
+        startMenuFooterLabel.setForeground(new Color(40, 40, 40));
+        startMenuFooterLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        footerPanel.add(startMenuFooterLabel, BorderLayout.CENTER);
+        outerPanel.add(footerPanel, BorderLayout.SOUTH);
+
+        return outerPanel;
+    }
+
+    private JButton createStartMenuButton(String text, int fontSize, Color textColor) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Dialog", Font.BOLD, fontSize));
+        button.setForeground(textColor);
+        button.setBackground(CLASSIC_GRAY);
+        button.setFocusPainted(false);
+        Dimension size = new Dimension(220, 34);
+        button.setPreferredSize(size);
+        button.setMinimumSize(size);
+        button.setMaximumSize(size);
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        button.setBorder(BorderFactory.createCompoundBorder(
+                createRaisedBevelBorder(2),
+                BorderFactory.createEmptyBorder(4, 12, 4, 12)
+        ));
+        return button;
+    }
+
+    private void syncDifficultySelections(MinesweeperCore.Difficulty difficulty) {
+        JRadioButtonMenuItem menuItem = difficultyMenuItems.get(difficulty);
+        if (menuItem != null) {
+            menuItem.setSelected(true);
+        }
+        JRadioButton startButton = startMenuDifficultyButtons.get(difficulty);
+        if (startButton != null) {
+            startButton.setSelected(true);
+        }
+    }
+
+    public void showStartMenu() {
+        gameTimer.stop();
+        activeHint = null;
+        isOnStartMenu = true;
+        syncDifficultySelections(selectedDifficulty);
+
+        if (undoMenuItem != null) {
+            undoMenuItem.setEnabled(false);
+        }
+        if (hintMenuItem != null) {
+            hintMenuItem.setEnabled(false);
+        }
+        if (backToMenuItem != null) {
+            backToMenuItem.setEnabled(false);
+        }
+
+        updateStatusLabels();
+        screenLayout.show(screenContainer, CARD_START_MENU);
+        pack();
+        setLocationRelativeTo(null);
+    }
+
     public void startFreshGame(MinesweeperCore.Difficulty difficulty) {
         gameTimer.stop();
         elapsedSeconds = 0;
         timerStarted = false;
         gameResultRecorded = false;
         activeHint = null;
+        isOnStartMenu = false;
+        selectedDifficulty = difficulty;
+        syncDifficultySelections(difficulty);
+
+        if (backToMenuItem != null) {
+            backToMenuItem.setEnabled(true);
+        }
 
         gameCore.startNewGame(difficulty);
         tilePixelSize = (difficulty == MinesweeperCore.Difficulty.HARD) ? 28 : 32;
@@ -276,6 +482,7 @@ public class MinesweeperGUI extends JFrame {
         hintStatusLabel.setForeground(new Color(0, 90, 0));
         refreshUserInterface();
 
+        screenLayout.show(screenContainer, CARD_GAME_BOARD);
         pack();
         setLocationRelativeTo(null);
     }
@@ -293,6 +500,7 @@ public class MinesweeperGUI extends JFrame {
             soundMenuCheckBox.setSelected(enabled);
         }
         updateSoundButtonText();
+        updateStatusLabels();
     }
 
     private void updateSoundButtonText() {
@@ -301,6 +509,8 @@ public class MinesweeperGUI extends JFrame {
 
     private void updateStatusLabels() {
         chordStatusLabel.setText("Chord: " + gameCore.chordMode.displayName);
+        String soundText = soundPlayer.isEnabled() ? "ON" : "OFF";
+        startMenuFooterLabel.setText("Chord: " + gameCore.chordMode.displayName + "  |  Sound: " + soundText);
     }
 
     private void refreshUserInterface() {
@@ -316,7 +526,7 @@ public class MinesweeperGUI extends JFrame {
             undoMenuItem.setEnabled(canUndoNow);
         }
 
-        boolean gameActive = !gameCore.isGameWon && !gameCore.isGameLost && !gameCore.isAwaitingMineDecision;
+        boolean gameActive = !isOnStartMenu && !gameCore.isGameWon && !gameCore.isGameLost && !gameCore.isAwaitingMineDecision;
         hintButton.setEnabled(gameActive);
         if (hintMenuItem != null) {
             hintMenuItem.setEnabled(gameActive);
@@ -745,50 +955,6 @@ public class MinesweeperGUI extends JFrame {
             }
         }
 
-        private void drawFlagIcon(Graphics2D g2, int x, int y, int size) {
-            int centerX = x + size / 2;
-            int poleTop = y + (int) (size * 0.22);
-            int poleBottom = y + (int) (size * 0.72);
-
-            g2.setColor(Color.BLACK);
-            g2.fillRect(centerX, poleTop, 2, poleBottom - poleTop);
-
-            int[] flagX = {centerX + 1, centerX - (int) (size * 0.28), centerX + 1};
-            int[] flagY = {poleTop, poleTop + (int) (size * 0.16), poleTop + (int) (size * 0.32)};
-            g2.setColor(new Color(220, 0, 0));
-            g2.fillPolygon(flagX, flagY, 3);
-
-            g2.setColor(Color.BLACK);
-            int baseWidth = (int) (size * 0.52);
-            g2.fillRect(centerX - baseWidth / 2 + 1, poleBottom, baseWidth, Math.max(3, size / 10));
-            int stepWidth = (int) (size * 0.32);
-            g2.fillRect(centerX - stepWidth / 2 + 1, poleBottom - 2, stepWidth, 3);
-        }
-
-        private void drawMineIcon(Graphics2D g2, int x, int y, int size) {
-            int centerX = x + size / 2;
-            int centerY = y + size / 2;
-            int bodyRadius = Math.max(5, (int) (size * 0.26));
-            int spikeRadius = Math.max(7, (int) (size * 0.36));
-            int diagonalSpike = (int) (bodyRadius * 1.18);
-
-            g2.setColor(Color.BLACK);
-            g2.setStroke(new BasicStroke(Math.max(1.8f, size / 15f)));
-            g2.drawLine(centerX - spikeRadius, centerY, centerX + spikeRadius, centerY);
-            g2.drawLine(centerX, centerY - spikeRadius, centerX, centerY + spikeRadius);
-            g2.drawLine(centerX - diagonalSpike, centerY - diagonalSpike,
-                    centerX + diagonalSpike, centerY + diagonalSpike);
-            g2.drawLine(centerX - diagonalSpike, centerY + diagonalSpike,
-                    centerX + diagonalSpike, centerY - diagonalSpike);
-            g2.setStroke(new BasicStroke(1f));
-
-            g2.fillOval(centerX - bodyRadius, centerY - bodyRadius, bodyRadius * 2, bodyRadius * 2);
-
-            g2.setColor(Color.WHITE);
-            int glintSize = Math.max(2, size / 9);
-            g2.fillOval(centerX - bodyRadius / 2, centerY - bodyRadius / 2, glintSize, glintSize);
-        }
-
         private void drawCenteredText(Graphics2D g2, String text, int x, int y, int size, Color color, int fontSize) {
             g2.setColor(color);
             g2.setFont(new Font("Monospaced", Font.BOLD, fontSize));
@@ -796,6 +962,86 @@ public class MinesweeperGUI extends JFrame {
             int textX = x + (size - metrics.stringWidth(text)) / 2;
             int textY = y + ((size - metrics.getHeight()) / 2) + metrics.getAscent();
             g2.drawString(text, textX, textY);
+        }
+    }
+
+    private static void drawFlagIcon(Graphics2D g2, int x, int y, int size) {
+        int centerX = x + size / 2;
+        int poleTop = y + (int) (size * 0.22);
+        int poleBottom = y + (int) (size * 0.72);
+
+        g2.setColor(Color.BLACK);
+        g2.fillRect(centerX, poleTop, 2, poleBottom - poleTop);
+
+        int[] flagX = {centerX + 1, centerX - (int) (size * 0.28), centerX + 1};
+        int[] flagY = {poleTop, poleTop + (int) (size * 0.16), poleTop + (int) (size * 0.32)};
+        g2.setColor(new Color(220, 0, 0));
+        g2.fillPolygon(flagX, flagY, 3);
+
+        g2.setColor(Color.BLACK);
+        int baseWidth = (int) (size * 0.52);
+        g2.fillRect(centerX - baseWidth / 2 + 1, poleBottom, baseWidth, Math.max(3, size / 10));
+        int stepWidth = (int) (size * 0.32);
+        g2.fillRect(centerX - stepWidth / 2 + 1, poleBottom - 2, stepWidth, 3);
+    }
+
+    private static void drawMineIcon(Graphics2D g2, int x, int y, int size) {
+        int centerX = x + size / 2;
+        int centerY = y + size / 2;
+        int bodyRadius = Math.max(5, (int) (size * 0.26));
+        int spikeRadius = Math.max(7, (int) (size * 0.36));
+        int diagonalSpike = (int) (bodyRadius * 1.18);
+
+        g2.setColor(Color.BLACK);
+        g2.setStroke(new BasicStroke(Math.max(1.8f, size / 15f)));
+        g2.drawLine(centerX - spikeRadius, centerY, centerX + spikeRadius, centerY);
+        g2.drawLine(centerX, centerY - spikeRadius, centerX, centerY + spikeRadius);
+        g2.drawLine(centerX - diagonalSpike, centerY - diagonalSpike,
+                centerX + diagonalSpike, centerY + diagonalSpike);
+        g2.drawLine(centerX - diagonalSpike, centerY + diagonalSpike,
+                centerX + diagonalSpike, centerY - diagonalSpike);
+        g2.setStroke(new BasicStroke(1f));
+
+        g2.fillOval(centerX - bodyRadius, centerY - bodyRadius, bodyRadius * 2, bodyRadius * 2);
+
+        g2.setColor(Color.WHITE);
+        int glintSize = Math.max(2, size / 9);
+        g2.fillOval(centerX - bodyRadius / 2, centerY - bodyRadius / 2, glintSize, glintSize);
+    }
+
+    private static class StartLogoPanel extends JPanel {
+        StartLogoPanel() {
+            setBackground(CLASSIC_GRAY);
+            Dimension size = new Dimension(330, 76);
+            setPreferredSize(size);
+            setMinimumSize(size);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+            drawMineIcon(g2, 12, 14, 48);
+            drawFlagIcon(g2, getWidth() - 60, 14, 48);
+
+            g2.setFont(new Font("Dialog", Font.BOLD, 22));
+            FontMetrics titleMetrics = g2.getFontMetrics();
+            String title = "MINESWEEPER";
+            int titleX = (getWidth() - titleMetrics.stringWidth(title)) / 2;
+            g2.setColor(new Color(0, 0, 128));
+            g2.drawString(title, titleX, 39);
+
+            g2.setFont(new Font("Dialog", Font.BOLD, 11));
+            FontMetrics subMetrics = g2.getFontMetrics();
+            String subtitle = "Classic Edition";
+            int subX = (getWidth() - subMetrics.stringWidth(subtitle)) / 2;
+            g2.setColor(new Color(70, 70, 70));
+            g2.drawString(subtitle, subX, 58);
+
+            g2.dispose();
         }
     }
 
